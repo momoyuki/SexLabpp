@@ -538,20 +538,14 @@ namespace Registry
     void Library::SaveScenes() const noexcept
     {
         std::shared_lock lock{ _mScenes };
-        std::vector<std::thread> threads{};
         for (auto&& p : packages) {
-            threads.emplace_back([&]() {
-                YAML::Node data{};
-                for (auto&& scene : p->scenes) {
-                    auto node = data[scene->id];
-                    scene->Save(node);
-                }
-                const auto filepath = std::format("{}\\{}_{}.yaml", SCENE_USER_CONFIG, p->GetName().data(), p->GetHash());
-                Util::SafeYaml::Save(filepath, data);
-            });
-        }
-        for (auto&& thread : threads) {
-            thread.join();
+            YAML::Node data{};
+            for (auto&& scene : p->scenes) {
+                auto node = data[scene->id];
+                scene->Save(node);
+            }
+            const auto filepath = std::format("{}\\{}_{}.yaml", SCENE_USER_CONFIG, p->GetName().data(), p->GetHash());
+            Util::SafeYaml::Save(filepath, data);
         }
         logger::info("Saved scenes");
     }

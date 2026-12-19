@@ -67,6 +67,17 @@ int main()
     for (const auto& entry : fs::directory_iterator(dir)) brokenAfter += entry.path().filename().string().find(".broken-") != std::string::npos;
     Expect("no_new_broken_copy_on_next_start", broken == 1 && brokenAfter == 1);
 
+    // a backup failure must report the real copy error (not the remove() result) and leave the original intact
+    const auto failFile = dir / "BackupFail.yaml";
+    Expect("backup_fail_setup", !Write(failFile, "ok:1").has_value());
+    fs::create_directory(BackupPath(failFile));
+    const auto backupErr = Write(failFile, "ok:2");
+    Expect("backup_fail_returns_error", backupErr.has_value());
+    Expect("backup_fail_message_prefix", backupErr.has_value() && backupErr->find("cannot back up") != std::string::npos);
+    Expect("backup_fail_preserves_error_code", backupErr.has_value() && backupErr->find("The operation completed successfully") == std::string::npos);
+    Expect("backup_fail_cleans_tmp", !fs::exists(WithSuffix(failFile, ".tmp")));
+    Expect("backup_fail_keeps_original", ReadText(failFile) == "ok:1");
+
     fs::remove_all(dir);
     std::printf("%s: %d failure(s)\n", failures ? "FAILED" : "OK", failures);
     return failures ? 1 : 0;
