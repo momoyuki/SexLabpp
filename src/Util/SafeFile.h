@@ -51,8 +51,9 @@ namespace Util::SafeFile
         if (fs::exists(a_path, ec) && fs::file_size(a_path, ec) > 0 && !ec) {
             fs::copy_file(a_path, BackupPath(a_path), fs::copy_options::overwrite_existing, ec);
             if (ec) {
+                const auto msg = std::format("cannot back up {}: {}", a_path.string(), ec.message());
                 fs::remove(tmp, ec);
-                return std::format("cannot back up {}: {}", a_path.string(), ec.message());
+                return msg;
             }
         }
         fs::rename(tmp, a_path, ec);  // MoveFileEx(REPLACE_EXISTING): the file is either the old or the new one
